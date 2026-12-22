@@ -132,6 +132,16 @@ html:not(.vibrancy) body { background: var(--surface); }
   .field-add-trigger { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 5px; color: var(--text-secondary); font-size: 12px; }
   .field-add-trigger:hover { background: var(--hover); color: var(--text); }
   .field-table-footer { padding: 8px 12px; border-top: 1px solid var(--border); }
+  /* Remote Config explorer: section list and field rows. */
+  .rc-sections { display: flex; flex-wrap: wrap; gap: 2px; }
+  .rc-sections button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; border-radius: 6px; text-align: left; font-size: 13px; }
+  .rc-sections button:hover:not(:disabled) { background: var(--hover); }
+  .rc-sections button:disabled { opacity: .45; }
+  .rc-sections [aria-current="true"] { background: var(--selection); font-weight: 600; }
+  @media (min-width: 1024px) { .rc-sections { position: sticky; top: 72px; flex-direction: column; flex-wrap: nowrap; max-height: calc(100vh - 100px); overflow-y: auto; } }
+  .rc-rows > .rc-row + .rc-row { border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+  .rc-row { position: relative; }
+  .rc-row[data-changed="true"]::before { content: ""; position: absolute; left: -9px; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--warning); }
   @media (hover: none) { .field-delete { opacity: 1; } }
   .native.platform-macos .welcome-toolbar { padding-left: 88px; }
 }

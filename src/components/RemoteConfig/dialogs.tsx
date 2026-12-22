@@ -8,16 +8,19 @@ interface PublishProps {
   busy: boolean;
   error: ReactNode;
   initial: string;
+  /** What is about to be published. */
+  changes: ReactNode;
   onPublish(description: string): void;
   onCancel(): void;
 }
 
-export function PublishDialog({ busy, error, initial, onPublish, onCancel }: PublishProps) {
+export function PublishDialog({ busy, error, initial, changes, onPublish, onCancel }: PublishProps) {
   const { t } = useTranslation();
   const [description, setDescription] = useState(initial);
   return (
-    <Modal onClose={onCancel} busy={busy} titleId="rc-publish-title" testId="rc-publish-dialog" title={t("rc.publishTitle")}>
+    <Modal onClose={onCancel} busy={busy} titleId="rc-publish-title" testId="rc-publish-dialog" title={t("rc.publishTitle")} size="wide">
       <p className="text-sm">{t("rc.publishBody")}</p>
+      {changes}
       <label className="block text-sm">
         {t("rc.descriptionLabel")}
         <textarea
