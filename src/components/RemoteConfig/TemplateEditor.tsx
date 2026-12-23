@@ -1,4 +1,4 @@
-import { json, jsonParseLinter } from "@codemirror/lang-json";
+import { jsonParseLinter } from "@codemirror/lang-json";
 import { linter, lintGutter } from "@codemirror/lint";
 import { EditorView } from "@codemirror/view";
 import CodeMirror from "@uiw/react-codemirror";
@@ -8,6 +8,7 @@ import { useShortcutActions, withShortcut } from "../../hooks/shortcuts";
 import { useResolvedTheme } from "../../store/useResolvedTheme";
 import { useSettings } from "../../store/settings";
 import { editorPhrases, editorScheme, editorTheme } from "../editorTheme";
+import { jsonEditor } from "../jsonEditor";
 import { collapseTemplate, expandTemplate } from "./rcTemplateText";
 
 interface Props {
@@ -58,7 +59,7 @@ export function TemplateEditor({ text: draft, baseText, onChange: onDraft }: Pro
   const dark = theme === "dark";
   const language = useSettings((s) => s.language);
   const extensions = useMemo(
-    () => [json(), linter(jsonParseLinter()), lintGutter(), EditorView.lineWrapping, editorTheme, editorScheme(dark), editorPhrases(language)],
+    () => [jsonEditor(), linter(jsonParseLinter()), lintGutter(), EditorView.lineWrapping, editorTheme, editorScheme(dark), editorPhrases(language)],
     [dark, language],
   );
 

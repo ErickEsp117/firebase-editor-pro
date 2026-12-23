@@ -1,4 +1,4 @@
-import { json, jsonParseLinter } from "@codemirror/lang-json";
+import { jsonParseLinter } from "@codemirror/lang-json";
 import { linter, lintGutter } from "@codemirror/lint";
 import { EditorView } from "@codemirror/view";
 import CodeMirror from "@uiw/react-codemirror";
@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useResolvedTheme } from "../../store/useResolvedTheme";
 import { useSettings } from "../../store/settings";
 import { editorPhrases, editorScheme, editorTheme } from "../editorTheme";
+import { jsonEditor } from "../jsonEditor";
 
 interface Props {
   text: string;
@@ -39,7 +40,7 @@ export function JsonView({ text, onChange, onRepair }: Props) {
   const dark = theme === "dark";
   const language = useSettings((s) => s.language);
   const extensions = useMemo(
-    () => [json(), linter(jsonParseLinter()), lintGutter(), EditorView.lineWrapping, editorTheme, editorScheme(dark), editorPhrases(language)],
+    () => [jsonEditor(), linter(jsonParseLinter()), lintGutter(), EditorView.lineWrapping, editorTheme, editorScheme(dark), editorPhrases(language)],
     [dark, language],
   );
 

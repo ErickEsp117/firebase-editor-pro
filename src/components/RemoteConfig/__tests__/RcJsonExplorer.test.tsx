@@ -36,7 +36,7 @@ const byId = (id: string) => screen.getByTestId(id);
 
 async function explore() {
   render(<QueryClientProvider client={new QueryClient()}><RemoteConfigView /></QueryClientProvider>);
-  await screen.findByTestId("rc-explorer");
+  fireEvent.click(await screen.findByTestId("rc-param-explore:shop"));
 }
 
 beforeEach(() => {
@@ -154,19 +154,16 @@ describe("Remote Config JSON explorer", () => {
     expect(byId("rc-value:script").tagName).toBe("TEXTAREA");
   });
 
-  it("is the first thing shown, without taking focus, and switches value keeping the section", async () => {
+  it("switches value keeping the section", async () => {
     await explore();
-    expect(document.activeElement).toBe(document.body);
     fireEvent.click(byId("rc-section:store"));
     fireEvent.change(byId("rc-explorer-slot"), { target: { value: JSON.stringify([null, "shop", "v2"]) } });
     expect(byId("rc-row:store.hours.to").textContent).toContain("20");
   });
 
-  it("opens a large JSON from its card, and keeps the list once the user goes back to it", async () => {
-    await explore();
-    fireEvent.click(byId("rc-explorer-back"));
-    fireEvent.click(byId("rc-tab-conditions"));
-    fireEvent.click(byId("rc-tab-parameters"));
+  it("starts on the list and opens a large JSON from its card", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><RemoteConfigView /></QueryClientProvider>);
+    await screen.findByTestId("rc-param:shop");
     expect(screen.queryByTestId("rc-explorer")).toBeNull();
     fireEvent.click(byId("rc-param-open:shop"));
     expect(byId("rc-param-dialog")).toBeTruthy();

@@ -19,8 +19,6 @@ interface Props {
   slot: RcSlot;
   description?: string;
   busy: boolean;
-  /** Moves the focus here when the user opened it, not when it is the first thing shown. */
-  focusOnOpen: boolean;
   onChange: Update;
   onSelect(slot: RcSlot): void;
   /** Opens the parameter dialog, where the whole JSON is editable as text. */
@@ -71,7 +69,7 @@ interface RowContext {
 }
 
 /** Reads one JSON parameter by sections, with search, typed editing and comparison against another value. */
-export function RcJsonExplorer({ template, base, slot, description, busy, focusOnOpen, onChange, onSelect, onEditJson, onClose }: Props) {
+export function RcJsonExplorer({ template, base, slot, description, busy, onChange, onSelect, onEditJson, onClose }: Props) {
   const { t } = useTranslation();
   const [input, setInput] = useState("");
   const query = useDeferredValue(input.trim());
@@ -120,7 +118,7 @@ export function RcJsonExplorer({ template, base, slot, description, busy, focusO
   return (
     <section data-testid="rc-explorer" aria-labelledby="rc-explorer-title" className="space-y-3">
       <div className="flex flex-wrap items-start gap-3">
-        <button type="button" data-testid="rc-explorer-back" className="btn inline-flex items-center gap-1.5" autoFocus={focusOnOpen} onClick={onClose}>
+        <button type="button" data-testid="rc-explorer-back" className="btn inline-flex items-center gap-1.5" autoFocus onClick={onClose}>
           <ArrowLeft size={14} aria-hidden="true" />
           {t("rc.explorer.back")}
         </button>

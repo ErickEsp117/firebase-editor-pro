@@ -44,13 +44,11 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
   const [tab, setTab] = useState<Tab>("parameters");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<{ kind: "param"; row: ParamRow | null } | { kind: "cond"; condition: Obj | null } | null>(null);
-  /** The value open in the explorer; null for the list; undefined until the user picks either. */
-  const [exploring, setExploring] = useState<RcSlot | null | undefined>(undefined);
-  const [focusExplorer, setFocusExplorer] = useState(false);
+  const [exploring, setExploring] = useState<RcSlot | null>(null);
   const params = listParameters(template);
   const slots = useMemo(() => jsonSlots(template), [template]);
   // The value may be gone after a reload, a rename or an edit as text; the list is shown again then.
-  const explored = exploring === undefined ? firstToShow(slots, params.length) : exploring && slots.find((s) => slotId(s) === slotId(exploring));
+  const explored = exploring && slots.find((s) => slotId(s) === slotId(exploring));
   const exploredRow = explored && params.find((r) => r.key === explored.key && r.group === explored.group);
   const conditions = listConditions(template);
   const conditionNames = conditions.map((c) => c.name as string);
@@ -69,7 +67,7 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
     : params;
 
   const tabButton = (id: Tab, label: string) => (
-    <button key={id} type="button" role="tab" aria-selected={tab === id} aria-controls={`rc-tab-${id}`} data-testid={`rc-tab-${id}`} onClick={() => { setTab(id); setFocusExplorer(false); }}>
+    <button key={id} type="button" role="tab" aria-selected={tab === id} aria-controls={`rc-tab-${id}`} data-testid={`rc-tab-${id}`} onClick={() => setTab(id)}>
       {label}
     </button>
   );
@@ -87,7 +85,6 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
           template={template}
           base={base}
           slot={explored}
-          focusOnOpen={focusExplorer}
           description={typeof exploredRow.param.description === "string" ? exploredRow.param.description : undefined}
           busy={busy}
           onChange={onChange}
@@ -127,7 +124,7 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
           <ul className="space-y-2">
             {shown.map((row) => (
               <ParameterCard key={`${row.group ?? ""}/${row.key}`} row={row} conditions={conditions} disabled={busy} onOpen={() => setEditing({ kind: "param", row })}
-                slots={slots.filter((s) => s.key === row.key && s.group === row.group)} onExplore={(slot) => { setExploring(slot); setFocusExplorer(true); }} />
+                slots={slots.filter((s) => s.key === row.key && s.group === row.group)} onExplore={setExploring} />
             ))}
           </ul>
         </section>
@@ -207,13 +204,6 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
 /** JSON longer than this is read in the explorer: a cut line of raw text says nothing about it. */
 const RAW_PREVIEW = 400;
 const isLarge = (slot: JsonSlot) => slot.text.length > RAW_PREVIEW;
-
-/** A template made mostly of large JSON opens on its content, at the last name ("v2_10" goes after "v2_9"). */
-function firstToShow(slots: JsonSlot[], parameters: number): JsonSlot | undefined {
-  const large = slots.filter(isLarge);
-  if (new Set(large.map((s) => JSON.stringify([s.group, s.key]))).size * 2 < parameters) return undefined;
-  return large.reduce<JsonSlot | undefined>((best, s) => (!best || s.key.localeCompare(best.key, "en", { numeric: true }) > 0 ? s : best), undefined);
-}
 
 function ParameterCard({ row, conditions, disabled, onOpen, slots, onExplore }: { row: ParamRow; conditions: Obj[]; disabled: boolean; onOpen(): void; slots: JsonSlot[]; onExplore(slot: RcSlot): void }) {
   const { t } = useTranslation();

@@ -1,4 +1,4 @@
-import { json, jsonParseLinter } from "@codemirror/lang-json";
+import { jsonParseLinter } from "@codemirror/lang-json";
 import { linter, lintGutter } from "@codemirror/lint";
 import { EditorView } from "@codemirror/view";
 import CodeMirror from "@uiw/react-codemirror";
@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useSettings } from "../../store/settings";
 import { useResolvedTheme } from "../../store/useResolvedTheme";
 import { editorPhrases, editorScheme, editorTheme } from "../editorTheme";
+import { jsonEditor } from "../jsonEditor";
 import { initialValue, validValue, valueKind, valueText, type RcValueType } from "./rcTableModel";
 
 type Obj = Record<string, unknown>;
@@ -152,7 +153,7 @@ function JsonValueEditor({ text, label, testId, onChange }: { text: string; labe
   const dark = useResolvedTheme() === "dark";
   const language = useSettings((s) => s.language);
   const extensions = useMemo(
-    () => [json(), jsonLinter, lintGutter(), EditorView.lineWrapping, editorTheme, editorScheme(dark), editorPhrases(language)],
+    () => [jsonEditor(), jsonLinter, lintGutter(), EditorView.lineWrapping, editorTheme, editorScheme(dark), editorPhrases(language)],
     [dark, language],
   );
   // Shown formatted for reading; the stored text only changes when the user edits it.
