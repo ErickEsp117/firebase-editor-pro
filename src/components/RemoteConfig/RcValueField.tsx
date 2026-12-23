@@ -1,12 +1,13 @@
-import { json, jsonParseLinter } from "@codemirror/lang-json";
+import { jsonParseLinter } from "@codemirror/lang-json";
 import { linter, lintGutter } from "@codemirror/lint";
 import { EditorView } from "@codemirror/view";
 import CodeMirror from "@uiw/react-codemirror";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSettings } from "../../store/settings";
 import { useResolvedTheme } from "../../store/useResolvedTheme";
 import { editorPhrases, editorScheme, editorTheme } from "../editorTheme";
+import { jsonEditor } from "../jsonEditor";
 import { initialValue, validValue, valueKind, valueText, type RcValueType } from "./rcTableModel";
 
 type Obj = Record<string, unknown>;
@@ -21,22 +22,32 @@ interface Props {
   onChange(next: Obj | undefined): void;
   /** Absent values are allowed (a parameter may have only conditional values). */
   allowNone?: boolean;
+  /** Takes the height of a flex column instead of its own, so long JSON has a single scrollbar. */
+  fill?: boolean;
+  /** Shown at the end of the row that chooses where the value comes from. */
+  actions?: ReactNode;
 }
 
 const FIELD = "w-full rounded-md border bg-surface px-3 py-2 font-mono text-sm";
 
 /** Editor for one Remote Config value, sized for reading: multi-line text, JSON with validation, true/false. */
-export function RcValueField({ value, type, label, testId, onChange, allowNone = false }: Props) {
+export function RcValueField({ value, type, label, testId, onChange, allowNone = false, fill = false, actions }: Props) {
   const { t } = useTranslation();
   const kind = valueKind(value);
   const text = valueText(value);
   const valid = kind !== "value" || validValue(type, text);
 
   if (kind === "special") {
-    return <p data-testid={`${testId}-special`} className="text-sm text-fg-muted">{t("rc.table.specialValue")}</p>;
+    return (
+      <div className="flex items-start gap-2">
+        <p data-testid={`${testId}-special`} className="flex-1 text-sm text-fg-muted">{t("rc.table.specialValue")}</p>
+        {actions}
+      </div>
+    );
   }
   return (
-    <div className="space-y-2">
+    <div className={fill ? "flex min-h-0 flex-1 flex-col gap-2" : "space-y-2"}>
+      <div className="flex items-center gap-2">
       <div role="radiogroup" aria-label={t("rc.table.valueModeOf", { name: label })} className="segmented w-fit">
         {allowNone && (
           <button type="button" role="radio" aria-checked={kind === "none"} aria-selected={kind === "none"} data-testid={`${testId}-mode-none`} onClick={() => onChange(undefined)}>
@@ -52,6 +63,8 @@ export function RcValueField({ value, type, label, testId, onChange, allowNone =
           {t("rc.visual.inAppDefault")}
         </button>
       </div>
+      {actions && <div className="ml-auto">{actions}</div>}
+      </div>
       {kind === "inAppDefault" && <p className="text-sm text-fg-muted">{t("rc.visual.inAppDefaultHint")}</p>}
       {kind === "value" && (
         <>
@@ -64,7 +77,7 @@ export function RcValueField({ value, type, label, testId, onChange, allowNone =
               ))}
             </div>
           ) : type === "JSON" ? (
-            <JsonValueEditor text={text} label={label} testId={testId} onChange={(next) => onChange({ value: next })} />
+            <JsonValueEditor text={text} label={label} testId={testId} fill={fill} onChange={(next) => onChange({ value: next })} />
           ) : type === "NUMBER" ? (
             <input
               type="text"
@@ -147,12 +160,12 @@ export function prettyJson(text: string): string | null {
 /** An empty value is valid in Remote Config, so only non-empty text is linted. */
 const jsonLinter = linter((view) => (view.state.doc.length === 0 ? [] : jsonParseLinter()(view)));
 
-function JsonValueEditor({ text, label, testId, onChange }: { text: string; label: string; testId: string; onChange(next: string): void }) {
+function JsonValueEditor({ text, label, testId, fill, onChange }: { text: string; label: string; testId: string; fill: boolean; onChange(next: string): void }) {
   const { t } = useTranslation();
   const dark = useResolvedTheme() === "dark";
   const language = useSettings((s) => s.language);
   const extensions = useMemo(
-    () => [json(), jsonLinter, lintGutter(), EditorView.lineWrapping, editorTheme, editorScheme(dark), editorPhrases(language)],
+    () => [jsonEditor(), jsonLinter, lintGutter(), EditorView.lineWrapping, editorTheme, editorScheme(dark), editorPhrases(language)],
     [dark, language],
   );
   // Shown formatted for reading; the stored text only changes when the user edits it.
@@ -164,8 +177,8 @@ function JsonValueEditor({ text, label, testId, onChange }: { text: string; labe
   }
   const pretty = prettyJson(shown);
   return (
-    <div className="space-y-2">
-      <div data-testid={testId} className="overflow-hidden rounded-md border border-line text-sm">
+    <div className={fill ? "flex min-h-0 flex-1 flex-col items-start gap-2" : "space-y-2"}>
+      <div data-testid={testId} className={`overflow-hidden rounded-md border border-line text-sm ${fill ? "relative min-h-0 w-full flex-1" : ""}`}>
         <CodeMirror
           value={shown}
           onChange={(v) => {
@@ -175,8 +188,7 @@ function JsonValueEditor({ text, label, testId, onChange }: { text: string; labe
           }}
           extensions={extensions}
           theme="none"
-          minHeight="8rem"
-          maxHeight="20rem"
+          {...(fill ? { height: "100%", className: "absolute inset-0" } : { minHeight: "8rem", maxHeight: "20rem" })}
           // Inside a dialog, Tab must move focus (to Format and Apply) instead of indenting.
           indentWithTab={false}
           aria-label={label}

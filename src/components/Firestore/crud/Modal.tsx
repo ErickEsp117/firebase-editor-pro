@@ -1,5 +1,8 @@
+import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { IconButton } from "../../IconButton";
 
 interface Props {
   titleId: string;
@@ -11,8 +14,10 @@ interface Props {
   role?: "dialog" | "alertdialog";
   /** Where focus goes on close when the opener is gone or was disabled (e.g. the Save button while saving). */
   returnFocus?(): HTMLElement | null;
-  /** "wide" for editors that need room (Remote Config parameter and condition dialogs). */
-  size?: "default" | "wide";
+  /** "wide" for editors that need room; "tall" also takes the window's height, for long JSON. */
+  size?: "default" | "wide" | "tall";
+  /** Actions of a dialog with long content: they and the title, with its close button, stay in view while the body scrolls. */
+  footer?: ReactNode;
 }
 
 /** Open dialogs, bottom first. Only the topmost one handles Escape, Tab and focus containment. */
@@ -35,8 +40,13 @@ function focusableIn(panel: HTMLElement): HTMLElement[] {
     .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 }
 
+/** Where focus starts: the first control of the content, not the close button before it. */
+const initialFocus = (panel: HTMLElement) => focusableIn(panel).find((el) => !el.hasAttribute("data-modal-close")) ?? panel;
+
+const WIDTH = { default: "max-w-lg", wide: "max-w-3xl", tall: "h-[90vh] max-w-5xl" };
+
 /** Shared modal: keep focus inside it and restore the invoking control on dismissal. */
-export function Modal({ titleId, testId, title, children, onClose, busy = false, role = "alertdialog", returnFocus, size = "default" }: Props) {
+export function Modal({ titleId, testId, title, children, onClose, busy = false, role = "alertdialog", returnFocus, size = "default", footer }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   // Read while rendering, before React applies autoFocus to a field inside the dialog. When this dialog
   // replaces one that is still open (publish -> conflict), that dialog's opener is the fallback.
@@ -53,7 +63,7 @@ export function Modal({ titleId, testId, title, children, onClose, busy = false,
     stack.push(panel);
     openers.set(panel, inherited ?? opener);
     const isTop = () => stack.at(-1) === panel;
-    if (!panel.contains(document.activeElement)) (focusableIn(panel)[0] ?? panel).focus();
+    if (!panel.contains(document.activeElement)) initialFocus(panel).focus();
     const keydown = (event: KeyboardEvent) => {
       if (!isTop()) return;
       if (event.key === "Escape") {
@@ -77,7 +87,7 @@ export function Modal({ titleId, testId, title, children, onClose, busy = false,
       }
     };
     const contain = (event: FocusEvent) => {
-      if (isTop() && !panel.contains(event.target as Node)) (focusableIn(panel)[0] ?? panel).focus();
+      if (isTop() && !panel.contains(event.target as Node)) initialFocus(panel).focus();
     };
     document.addEventListener("keydown", keydown, true);
     document.addEventListener("focusin", contain);
@@ -92,12 +102,35 @@ export function Modal({ titleId, testId, title, children, onClose, busy = false,
   return createPortal(
     <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div ref={ref} tabIndex={-1} role={role} aria-modal="true" aria-labelledby={titleId}
-        data-testid={testId} className={`max-h-[90vh] w-full ${size === "wide" ? "max-w-3xl" : "max-w-lg"} space-y-4 overflow-auto rounded-xl border border-line bg-surface p-5 text-fg shadow-xl`}>
-        <h3 id={titleId} className="text-base font-semibold">{title}</h3>
-        {children}
+        data-testid={testId} className={`max-h-[90vh] w-full ${WIDTH[size]} ${footer ? "flex flex-col overflow-hidden" : "space-y-4 overflow-auto p-5"} rounded-xl border border-line bg-surface text-fg shadow-xl`}>
+        {footer ? (
+          <>
+            <div className="flex items-center gap-3 border-b border-line py-3 pl-5 pr-3">
+              <h3 id={titleId} className="min-w-0 flex-1 break-words text-base font-semibold">{title}</h3>
+              <CloseButton testId={testId} disabled={busy} onClick={onClose} />
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-5 *:shrink-0">{children}</div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">{footer}</div>
+          </>
+        ) : (
+          <>
+            <h3 id={titleId} className="text-base font-semibold">{title}</h3>
+            {children}
+          </>
+        )}
       </div>
     </div>, document.body,
   );
 }
+
+function CloseButton({ testId, disabled, onClick }: { testId: string; disabled: boolean; onClick(): void }) {
+  const { t } = useTranslation();
+  return (
+    <IconButton data-testid={`${testId}-close`} data-modal-close="" label={t("io.close")} title={`${t("io.close")} (Esc)`} disabled={disabled} onClick={onClick}>
+      <X size={18} aria-hidden="true" />
+    </IconButton>
+  );
+}
+
 export const BTN = "btn px-3 py-1.5 text-sm";
 export const BTN_DANGER = "btn border-danger bg-danger/10 px-3 py-1.5 text-sm text-danger";

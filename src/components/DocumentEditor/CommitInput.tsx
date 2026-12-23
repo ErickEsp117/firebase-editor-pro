@@ -10,6 +10,8 @@ interface Props {
   className?: string;
   /** The area whose unsaved state this cell belongs to. */
   scope?: InputScope;
+  /** Uses a textarea even without line breaks, for long texts. */
+  multiline?: boolean;
 }
 
 /**
@@ -17,7 +19,7 @@ interface Props {
  * valid; Escape reverts. Multi-line values use a textarea (Cmd/Ctrl+Enter commits) because a single-line
  * input would drop their line breaks.
  */
-export function CommitInput({ value, onCommit, validate, label, testId, className = "", scope = "firestore" }: Props) {
+export function CommitInput({ value, onCommit, validate, label, testId, className = "", scope = "firestore", multiline: long = false }: Props) {
   const [draft, setDraft] = useState(value);
   const [seen, setSeen] = useState(value);
   const epoch = usePendingInputs((s) => s.epochs[scope]);
@@ -43,7 +45,7 @@ export function CommitInput({ value, onCommit, validate, label, testId, classNam
   // A focused textarea stays one until blur: swapping it for an input after a commit or Escape that
   // removes the last line break would drop the keyboard focus mid-edit.
   const [keepTextarea, setKeepTextarea] = useState(false);
-  const multiline = keepTextarea || /[\r\n]/.test(value) || /[\r\n]/.test(draft);
+  const multiline = long || keepTextarea || /[\r\n]/.test(value) || /[\r\n]/.test(draft);
   const common = {
     "aria-label": label,
     "aria-invalid": !valid,
@@ -60,7 +62,7 @@ export function CommitInput({ value, onCommit, validate, label, testId, classNam
   return multiline ? (
     <textarea
       {...common}
-      rows={Math.min(8, draft.split(/\r\n|\r|\n/).length)}
+      rows={Math.min(8, Math.max(draft.split(/\r\n|\r|\n/).length, long ? Math.ceil(draft.length / 80) : 1))}
       onFocus={() => setKeepTextarea(true)}
       onChange={(e) => setDraft(e.target.value)}
       onKeyDown={(e) => {

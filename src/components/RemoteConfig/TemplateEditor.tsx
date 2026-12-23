@@ -1,4 +1,4 @@
-import { json, jsonParseLinter } from "@codemirror/lang-json";
+import { jsonParseLinter } from "@codemirror/lang-json";
 import { linter, lintGutter } from "@codemirror/lint";
 import { EditorView } from "@codemirror/view";
 import CodeMirror from "@uiw/react-codemirror";
@@ -8,14 +8,33 @@ import { useShortcutActions, withShortcut } from "../../hooks/shortcuts";
 import { useResolvedTheme } from "../../store/useResolvedTheme";
 import { useSettings } from "../../store/settings";
 import { editorPhrases, editorScheme, editorTheme } from "../editorTheme";
+import { jsonEditor } from "../jsonEditor";
+import { collapseTemplate, expandTemplate } from "./rcTemplateText";
 
 interface Props {
+  /** The draft, exactly as it would be published. */
   text: string;
+  /** The published template. */
+  baseText: string;
   onChange(text: string): void;
 }
 
-export function TemplateEditor({ text, onChange }: Props) {
+/** Edits the whole template with its JSON values shown as JSON instead of escaped strings. */
+export function TemplateEditor({ text: draft, baseText, onChange: onDraft }: Props) {
   const { t } = useTranslation();
+  // The user's own text stays while typing; a draft that comes from elsewhere is shown expanded.
+  const [text, setText] = useState(() => expandTemplate(draft));
+  const [seen, setSeen] = useState(draft);
+  if (draft !== seen) {
+    setSeen(draft);
+    setText(expandTemplate(draft));
+  }
+  const onChange = (next: string) => {
+    const collapsed = collapseTemplate(next, baseText);
+    setText(next);
+    setSeen(collapsed);
+    onDraft(collapsed);
+  };
   const theme = useResolvedTheme();
   // The text Format failed on; the error stays only until that text changes (edit, reload, rollback).
   const [failedOn, setFailedOn] = useState<string | null>(null);
@@ -40,13 +59,14 @@ export function TemplateEditor({ text, onChange }: Props) {
   const dark = theme === "dark";
   const language = useSettings((s) => s.language);
   const extensions = useMemo(
-    () => [json(), linter(jsonParseLinter()), lintGutter(), EditorView.lineWrapping, editorTheme, editorScheme(dark), editorPhrases(language)],
+    () => [jsonEditor(), linter(jsonParseLinter()), lintGutter(), EditorView.lineWrapping, editorTheme, editorScheme(dark), editorPhrases(language)],
     [dark, language],
   );
 
   const format = () => {
     try {
-      onChange(JSON.stringify(JSON.parse(text), null, 2));
+      JSON.parse(text);
+      onChange(expandTemplate(collapseTemplate(text, baseText)));
       setFailedOn(null);
     } catch {
       setFailedOn(text);
@@ -66,6 +86,7 @@ export function TemplateEditor({ text, onChange }: Props) {
             {t("rc.formatFailed")}
           </span>
         )}
+        <span className="text-xs text-fg-muted">{t("rc.expandedHint")}</span>
       </div>
       <div data-testid="rc-editor" className="overflow-hidden rounded-md border border-line text-sm">
         <CodeMirror
@@ -79,7 +100,7 @@ export function TemplateEditor({ text, onChange }: Props) {
           extensions={extensions}
           theme="none"
           minHeight="20rem"
-          maxHeight="36rem"
+          maxHeight="max(36rem, calc(100vh - 17rem))"
           aria-label={t("rc.editorLabel")}
         />
       </div>

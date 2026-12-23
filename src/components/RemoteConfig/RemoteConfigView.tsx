@@ -1,12 +1,14 @@
 import { useShortcutActions, withShortcut } from "../../hooks/shortcuts";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { RemoteConfigTemplate, RemoteConfigVersion } from "../../core";
 import { useConnection } from "../../store/connection";
 import { hasPendingInputs, usePendingIn } from "../../store/pendingInputs";
 import { useSettings } from "../../store/settings";
 import { AreaHeader } from "../Firestore/DocumentView";
+import { RcChangeSummary } from "./RcChanges";
+import { templateChanges } from "./rcExplorerModel";
 import { RcVisualEditor } from "./RcVisualEditor";
 import { isObj } from "./rcTableModel";
 import { useRcEditor } from "../../store/rcEditor";
@@ -49,6 +51,12 @@ export function RemoteConfigView() {
     },
     [queryClient],
   );
+
+  const baseText = rc.session?.baseText;
+  const base = useMemo(() => (baseText ? (JSON.parse(baseText) as RemoteConfigTemplate) : null), [baseText]);
+  const draftTemplate = rc.draft.ok ? rc.draft.template : null;
+  const reviewing = dialog?.kind === "publish";
+  const changes = useMemo(() => (reviewing && base && draftTemplate ? templateChanges(base, draftTemplate) : []), [reviewing, base, draftTemplate]);
 
   const close = () => {
     setDialog(null);
@@ -216,6 +224,12 @@ export function RemoteConfigView() {
         <button type="button" data-testid="rc-defaults" className={BTN} disabled={working} onClick={() => void rc.downloadDefaults()}>
           {t("rc.downloadDefaults")}
         </button>
+        {/* Beside its button: a line of its own would push the tabs down. */}
+        {rc.validation?.kind === "valid" && (
+          <p role="status" data-testid="rc-validation-ok" className="text-sm text-success ">
+            {t("rc.validationOk")}
+          </p>
+        )}
       </div>
 
       {!rc.draft.ok && (
@@ -224,7 +238,7 @@ export function RemoteConfigView() {
           <IssueList issues={rc.draft.issues} testId="rc-draft-error" />
         </div>
       )}
-      <ValidationMessage validation={rc.validation} />
+      <ValidationError validation={rc.validation} />
       {rc.notice && <Notice notice={rc.notice} onDismiss={rc.dismissNotice} />}
       {rc.actionError && (
         <div role="alert" data-testid="rc-action-error" className="text-sm text-danger ">
@@ -234,11 +248,11 @@ export function RemoteConfigView() {
 
       {view === "json" ? (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
-          <TemplateEditor text={rc.text} onChange={rc.setText} />
+          <TemplateEditor text={rc.text} baseText={session.baseText} onChange={rc.setText} />
           {versions}
         </div>
       ) : tableTemplate ? (
-        <RcVisualEditor template={tableTemplate} onChange={editTemplate} versions={versions} busy={working} />
+        <RcVisualEditor template={tableTemplate} base={base} onChange={editTemplate} versions={versions} busy={working} />
       ) : (
         <p data-testid="rc-table-unavailable" className="text-sm text-fg-muted">{t("rc.table.needsValidJson")}</p>
       )}
@@ -248,6 +262,7 @@ export function RemoteConfigView() {
           busy={rc.busy === "publish"}
           error={failureView("rc-publish-error")}
           initial={description}
+          changes={<RcChangeSummary entries={changes} />}
           onPublish={(desc) => void publish(desc, false)}
           onCancel={close}
         />
@@ -309,16 +324,9 @@ export function RemoteConfigView() {
   );
 }
 
-function ValidationMessage({ validation }: { validation: ReturnType<typeof useRcController>["validation"] }) {
+function ValidationError({ validation }: { validation: ReturnType<typeof useRcController>["validation"] }) {
   const { t } = useTranslation();
-  if (!validation) return null;
-  if (validation.kind === "valid") {
-    return (
-      <p role="status" data-testid="rc-validation-ok" className="text-sm text-success ">
-        {t("rc.validationOk")}
-      </p>
-    );
-  }
+  if (!validation || validation.kind === "valid") return null;
   return (
     <div role="alert" data-testid="rc-validation-error" className="text-sm text-danger ">
       {validation.kind === "local" && (

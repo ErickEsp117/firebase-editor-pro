@@ -101,6 +101,12 @@ html:not(.vibrancy) body { background: var(--surface); }
   .segmented { display: flex; border: 1px solid var(--border); background: var(--hover); border-radius: 7px; padding: 2px; }
   .segmented button { border: 0; border-radius: 5px; min-width: 72px; padding: 3px 14px; font-size: 13px; color: var(--text-secondary); }
   .segmented [aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: 0 1px 3px #0002; }
+  /* Sections of a page, joined to their content by the line; .segmented is for modes and options. */
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); }
+  .tabs button { margin-bottom: -1px; border-bottom: 2px solid transparent; padding: 8px 12px; font-size: 14px; color: var(--text-secondary); }
+  .tabs button:hover { color: var(--text); }
+  .tabs button:focus-visible { outline-offset: -2px; border-radius: 6px; }
+  .tabs [aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text); font-weight: 600; }
   .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; flex-shrink: 0; }
   .icon-button:hover { background: var(--hover); }
   .icon-button:disabled { opacity: .5; }
@@ -132,6 +138,16 @@ html:not(.vibrancy) body { background: var(--surface); }
   .field-add-trigger { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 5px; color: var(--text-secondary); font-size: 12px; }
   .field-add-trigger:hover { background: var(--hover); color: var(--text); }
   .field-table-footer { padding: 8px 12px; border-top: 1px solid var(--border); }
+  /* Remote Config explorer: section list and field rows. */
+  .rc-sections { display: flex; flex-wrap: wrap; gap: 2px; }
+  .rc-sections button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; border-radius: 6px; text-align: left; font-size: 13px; }
+  .rc-sections button:hover:not(:disabled) { background: var(--hover); }
+  .rc-sections button:disabled { opacity: .45; }
+  .rc-sections [aria-current="true"] { background: var(--selection); font-weight: 600; }
+  @media (min-width: 1024px) { .rc-sections { position: sticky; top: 72px; flex-direction: column; flex-wrap: nowrap; max-height: calc(100vh - 100px); overflow-y: auto; } }
+  .rc-rows > .rc-row + .rc-row { border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+  .rc-row { position: relative; }
+  .rc-row[data-changed="true"]::before { content: ""; position: absolute; left: -9px; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--warning); }
   @media (hover: none) { .field-delete { opacity: 1; } }
   .native.platform-macos .welcome-toolbar { padding-left: 88px; }
 }

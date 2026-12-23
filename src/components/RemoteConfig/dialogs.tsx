@@ -8,16 +8,34 @@ interface PublishProps {
   busy: boolean;
   error: ReactNode;
   initial: string;
+  /** What is about to be published. */
+  changes: ReactNode;
   onPublish(description: string): void;
   onCancel(): void;
 }
 
-export function PublishDialog({ busy, error, initial, onPublish, onCancel }: PublishProps) {
+export function PublishDialog({ busy, error, initial, changes, onPublish, onCancel }: PublishProps) {
   const { t } = useTranslation();
   const [description, setDescription] = useState(initial);
   return (
-    <Modal onClose={onCancel} busy={busy} titleId="rc-publish-title" testId="rc-publish-dialog" title={t("rc.publishTitle")}>
+    <Modal onClose={onCancel} busy={busy} titleId="rc-publish-title" testId="rc-publish-dialog" title={t("rc.publishTitle")} size="wide"
+      footer={<>
+        <span className="ml-auto" />
+        <button type="button" data-testid="rc-publish-cancel" className={BTN} disabled={busy} onClick={onCancel}>
+          {t("connection.cancel")}
+        </button>
+        <button
+          type="button"
+          data-testid="rc-publish-confirm"
+          className="btn-primary"
+          disabled={busy}
+          onClick={() => onPublish(description.trim())}
+        >
+          {busy ? t("rc.publishing") : t("rc.publish")}
+        </button>
+      </>}>
       <p className="text-sm">{t("rc.publishBody")}</p>
+      {changes}
       <label className="block text-sm">
         {t("rc.descriptionLabel")}
         <textarea
@@ -34,20 +52,6 @@ export function PublishDialog({ busy, error, initial, onPublish, onCancel }: Pub
           {error}
         </div>
       )}
-      <div className="flex justify-end gap-2">
-        <button type="button" data-testid="rc-publish-cancel" className={BTN} disabled={busy} onClick={onCancel}>
-          {t("connection.cancel")}
-        </button>
-        <button
-          type="button"
-          data-testid="rc-publish-confirm"
-          className="btn-primary"
-          disabled={busy}
-          onClick={() => onPublish(description.trim())}
-        >
-          {busy ? t("rc.publishing") : t("rc.publish")}
-        </button>
-      </div>
     </Modal>
   );
 }

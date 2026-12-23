@@ -40,7 +40,7 @@ interface SettingsState {
   language: Language;
   theme: ThemeMode;
   sidebarWidth: number;
-  /** Remote Config editor view; JSON unless the user picked the table. */
+  /** Remote Config editor view; the visual one unless the user picked JSON. */
   rcView: RcView;
   setRcView(view: RcView): void;
   setSidebarWidth(width: number): void;
@@ -61,7 +61,7 @@ export const useSettings = create<SettingsState>((set, get) => {
     language: saved.language === "es" || saved.language === "en" ? saved.language : detectLanguage(),
     theme: saved.theme === "light" || saved.theme === "dark" || saved.theme === "system" ? saved.theme : "system",
     sidebarWidth: clampSidebarWidth(saved.sidebarWidth ?? SIDEBAR_DEFAULT),
-    rcView: saved.rcView === "table" ? "table" : "json",
+    rcView: saved.rcView === "json" ? "json" : "table",
     setRcView: (rcView) => {
       set({ rcView });
       write({ ...read(), rcView });
