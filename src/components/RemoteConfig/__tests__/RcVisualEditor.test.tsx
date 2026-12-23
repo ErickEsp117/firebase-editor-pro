@@ -309,6 +309,27 @@ describe("Remote Config visual editor", () => {
     expect(screen.queryByTestId("rc-param-dialog")).toBeNull();
   });
 
+  it("moves between the tabs with the arrows, Home and End", async () => {
+    mount();
+    await screen.findByTestId("rc-table-view");
+    const press = (from: string, key: string) => fireEvent.keyDown(screen.getByTestId(`rc-tab-${from}`), { key });
+    const expectTab = (id: string) => {
+      expect(document.activeElement).toBe(screen.getByTestId(`rc-tab-${id}`));
+      expect(document.getElementById(`rc-tab-${id}`)!.getAttribute("role")).toBe("tabpanel");
+      expect(screen.getAllByRole("tab").filter((el) => el.tabIndex === 0 && el.dataset.testid!.startsWith("rc-tab-"))).toHaveLength(1);
+    };
+    press("parameters", "ArrowRight");
+    expectTab("conditions");
+    press("conditions", "End");
+    expectTab("versions");
+    press("versions", "ArrowRight");
+    expectTab("parameters");
+    press("parameters", "ArrowLeft");
+    expectTab("versions");
+    press("versions", "Home");
+    expectTab("parameters");
+  });
+
   it("closes with the header button, asking only when there are edits to lose", async () => {
     mount();
     await screen.findByTestId("rc-table-view");

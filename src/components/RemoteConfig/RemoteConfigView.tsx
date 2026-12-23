@@ -224,6 +224,12 @@ export function RemoteConfigView() {
         <button type="button" data-testid="rc-defaults" className={BTN} disabled={working} onClick={() => void rc.downloadDefaults()}>
           {t("rc.downloadDefaults")}
         </button>
+        {/* Beside its button: a line of its own would push the tabs down. */}
+        {rc.validation?.kind === "valid" && (
+          <p role="status" data-testid="rc-validation-ok" className="text-sm text-success ">
+            {t("rc.validationOk")}
+          </p>
+        )}
       </div>
 
       {!rc.draft.ok && (
@@ -232,7 +238,7 @@ export function RemoteConfigView() {
           <IssueList issues={rc.draft.issues} testId="rc-draft-error" />
         </div>
       )}
-      <ValidationMessage validation={rc.validation} />
+      <ValidationError validation={rc.validation} />
       {rc.notice && <Notice notice={rc.notice} onDismiss={rc.dismissNotice} />}
       {rc.actionError && (
         <div role="alert" data-testid="rc-action-error" className="text-sm text-danger ">
@@ -318,16 +324,9 @@ export function RemoteConfigView() {
   );
 }
 
-function ValidationMessage({ validation }: { validation: ReturnType<typeof useRcController>["validation"] }) {
+function ValidationError({ validation }: { validation: ReturnType<typeof useRcController>["validation"] }) {
   const { t } = useTranslation();
-  if (!validation) return null;
-  if (validation.kind === "valid") {
-    return (
-      <p role="status" data-testid="rc-validation-ok" className="text-sm text-success ">
-        {t("rc.validationOk")}
-      </p>
-    );
-  }
+  if (!validation || validation.kind === "valid") return null;
   return (
     <div role="alert" data-testid="rc-validation-error" className="text-sm text-danger ">
       {validation.kind === "local" && (

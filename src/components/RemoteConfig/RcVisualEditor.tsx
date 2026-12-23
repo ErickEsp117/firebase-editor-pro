@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ListTree, Pencil, Plus, Search } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { RemoteConfigTemplate } from "../../core";
 import { IconButton } from "../IconButton";
@@ -22,7 +22,8 @@ import {
 
 type Obj = Record<string, unknown>;
 type Update = (update: (current: RemoteConfigTemplate) => RemoteConfigTemplate) => void;
-type Tab = "parameters" | "conditions" | "versions";
+const TABS = ["parameters", "conditions", "versions"] as const;
+type Tab = (typeof TABS)[number];
 
 interface Props {
   template: RemoteConfigTemplate;
@@ -67,14 +68,24 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
     : params;
 
   const tabButton = (id: Tab, label: string) => (
-    <button key={id} type="button" role="tab" aria-selected={tab === id} aria-controls={`rc-tab-${id}`} data-testid={`rc-tab-${id}`} onClick={() => setTab(id)}>
+    <button key={id} type="button" role="tab" id={`rc-tab-${id}-label`} aria-selected={tab === id} aria-controls={`rc-tab-${id}`} tabIndex={tab === id ? 0 : -1} data-testid={`rc-tab-${id}`} onClick={() => setTab(id)}>
       {label}
     </button>
   );
+  /** Arrows, Home and End move between tabs; Tab goes on to the content. */
+  const onTabKey = (event: KeyboardEvent<HTMLElement>) => {
+    const at = TABS.indexOf(tab);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: -1 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const next = TABS.at(to % TABS.length)!;
+    setTab(next);
+    event.currentTarget.querySelector<HTMLElement>(`[data-testid="rc-tab-${next}"]`)?.focus();
+  };
 
   return (
     <div data-testid="rc-table-view" className="min-w-0 space-y-4">
-      <div role="tablist" aria-label={t("rc.table.viewMode")} className="segmented w-fit">
+      <div role="tablist" aria-label={t("rc.visual.sections")} className="tabs" onKeyDown={onTabKey}>
         {tabButton("parameters", t("rc.visual.parametersTab", { count: params.length }))}
         {tabButton("conditions", t("rc.visual.conditionsTab", { count: conditions.length }))}
         {tabButton("versions", t("rc.versions"))}
@@ -99,7 +110,7 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
         />
       )}
       {tab === "parameters" && !explored && (
-        <section id="rc-tab-parameters" role="tabpanel" className="space-y-3">
+        <section id="rc-tab-parameters" role="tabpanel" aria-labelledby="rc-tab-parameters-label" className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative min-w-[16rem] flex-1">
               <span className="sr-only">{t("rc.visual.search")}</span>
@@ -131,7 +142,7 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
       )}
 
       {tab === "conditions" && (
-        <section id="rc-tab-conditions" role="tabpanel" className="space-y-3">
+        <section id="rc-tab-conditions" role="tabpanel" aria-labelledby="rc-tab-conditions-label" className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <p className="mr-auto text-sm text-fg-muted">{t("rc.table.conditionOrderHint")}</p>
             <button type="button" data-testid="rc-cond-new" className="btn-primary flex items-center gap-1.5" disabled={!editable.conditions || busy} onClick={() => setEditing({ kind: "cond", condition: null })}>
@@ -172,7 +183,7 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
       )}
 
       {tab === "versions" && (
-        <section id="rc-tab-versions" role="tabpanel">
+        <section id="rc-tab-versions" role="tabpanel" aria-labelledby="rc-tab-versions-label">
           {versions}
         </section>
       )}

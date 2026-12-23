@@ -460,7 +460,8 @@
       "invalidTab": "Invalid value",
       "discardTitle": "Discard changes?",
       "discardBody": "Some changes are not applied. If you close now, they are lost.",
-      "keepEditing": "Keep editing"
+      "keepEditing": "Keep editing",
+      "sections": "Template sections"
     },
     "explorer": {
       "explore": "Explore content",
