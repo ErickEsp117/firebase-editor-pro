@@ -455,7 +455,12 @@
       "renameUpdates_one": "Se actualizará también en {{count}} parámetro.",
       "renameUpdates_other": "Se actualizará también en {{count}} parámetros.",
       "emptyValue": "(vacío)",
-      "specialShort": "Personalización o rollout"
+      "specialShort": "Personalización o rollout",
+      "values": "Valores",
+      "invalidTab": "Valor no válido",
+      "discardTitle": "¿Descartar los cambios?",
+      "discardBody": "Hay cambios sin aplicar. Si cierras ahora, se pierden.",
+      "keepEditing": "Seguir editando"
     },
     "explorer": {
       "explore": "Explorar contenido",

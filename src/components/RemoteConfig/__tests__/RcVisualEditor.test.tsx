@@ -84,6 +84,8 @@ describe("Remote Config visual editor", () => {
     expect(textarea.value).toBe("Hola\nmundo");
     fireEvent.change(textarea, { target: { value: "Hola\nde nuevo" } });
     fireEvent.click(screen.getByTestId("rc-param-cancel"));
+    fireEvent.click(screen.getByTestId("rc-param-discard-confirm"));
+    expect(screen.queryByTestId("rc-param-dialog")).toBeNull();
     expect(useRcEditor.getState().session!.text).toBe(before);
 
     fireEvent.click(screen.getByTestId("rc-param-open:welcome"));
@@ -295,6 +297,7 @@ describe("Remote Config visual editor", () => {
     // Its close button has no Escape handler either, so there the dialog closes as usual.
     act(() => void openLintPanel(EditorView.findFromDOM(editor.querySelector(".cm-editor") as HTMLElement)!));
     fireEvent.keyDown(editor.querySelector('.cm-panel-lint [name="close"]') as HTMLElement, { key: "Escape", keyCode: 27 });
+    fireEvent.click(screen.getByTestId("rc-param-discard-confirm"));
     expect(screen.queryByTestId("rc-param-dialog")).toBeNull();
     fireEvent.click(screen.getByTestId("rc-param-open:config"));
     const reopened = screen.getByTestId("rc-param-cond:beta");
@@ -302,7 +305,57 @@ describe("Remote Config visual editor", () => {
     // From the text, CodeMirror does not close the lint panel on Escape, so the dialog must still close.
     act(() => void openLintPanel(EditorView.findFromDOM(reopened.querySelector(".cm-editor") as HTMLElement)!));
     fireEvent.keyDown(reopened.querySelector(".cm-content") as HTMLElement, { key: "Escape", keyCode: 27 });
+    fireEvent.click(screen.getByTestId("rc-param-discard-confirm"));
     expect(screen.queryByTestId("rc-param-dialog")).toBeNull();
+  });
+
+  it("closes with the header button, asking only when there are edits to lose", async () => {
+    mount();
+    await screen.findByTestId("rc-table-view");
+    for (const [open, name, field] of [["rc-param-open:welcome", "rc-param", "rc-param-description"], ["rc-cond-edit:beta", "rc-cond", "rc-cond-name"]]) {
+      if (name === "rc-cond") fireEvent.click(screen.getByTestId("rc-tab-conditions"));
+      fireEvent.click(screen.getByTestId(open));
+      expect(document.activeElement).not.toBe(screen.getByTestId(`${name}-dialog-close`));
+      fireEvent.click(screen.getByTestId(`${name}-dialog-close`));
+      expect(screen.queryByTestId(`${name}-dialog`)).toBeNull();
+
+      fireEvent.click(screen.getByTestId(open));
+      fireEvent.change(screen.getByTestId(field), { target: { value: "otro" } });
+      fireEvent.keyDown(screen.getByTestId(field), { key: "Escape" });
+      fireEvent.click(screen.getByTestId(`${name}-discard-cancel`));
+      expect((screen.getByTestId(field) as HTMLInputElement).value).toBe("otro");
+      fireEvent.click(screen.getByTestId(`${name}-dialog-close`));
+      fireEvent.click(screen.getByTestId(`${name}-discard-confirm`));
+      expect(screen.queryByTestId(`${name}-dialog`)).toBeNull();
+    }
+    expect(screen.queryByTestId("rc-dirty")).toBeNull();
+  });
+
+  it("shows JSON values one at a time, starts on the one with content and marks an invalid one", async () => {
+    mount();
+    await screen.findByTestId("rc-table-view");
+    fireEvent.click(screen.getByTestId("rc-param-open:config"));
+    const row = screen.getByTestId("rc-param-cond-row:beta");
+    const tab = screen.getByTestId("rc-param-tab:beta");
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    expect(row.hidden).toBe(false);
+    fireEvent.click(screen.getByTestId("rc-param-tab-default"));
+    expect(row.hidden).toBe(true);
+    // Only reformatting is not an edit.
+    setCodeMirror(row, JSON.stringify(JSON.parse(LONG_JSON), null, 4));
+    fireEvent.click(screen.getByTestId("rc-param-cancel"));
+    expect(screen.queryByTestId("rc-param-dialog")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("rc-param-open:config"));
+    setCodeMirror(screen.getByTestId("rc-param-cond-row:beta"), "{ broken");
+    fireEvent.click(screen.getByTestId("rc-param-tab-default"));
+    expect(screen.getByTestId("rc-param-tab:beta").querySelector('[aria-label="Valor no válido"]')).toBeTruthy();
+    fireEvent.click(screen.getByTestId("rc-param-tab:beta"));
+    fireEvent.click(screen.getByTestId("rc-param-cond-remove:beta"));
+    expect(screen.getByTestId("rc-param-tab-default").getAttribute("aria-selected")).toBe("true");
+    fireEvent.change(screen.getByTestId("rc-param-add-cond"), { target: { value: "ios" } });
+    fireEvent.click(screen.getByTestId("rc-param-add-cond-button"));
+    expect(screen.getByTestId("rc-param-cond-row:ios").hidden).toBe(false);
   });
 
   it("leaves focus and scroll alone when a dialog is cancelled", async () => {

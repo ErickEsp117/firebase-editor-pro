@@ -84,7 +84,7 @@ Use **Add key** to save more than one service account. Each account is labeled w
 | Format active JSON | ⌘⇧F | Ctrl+Shift+F |
 | Reload current data | ⌘R | Ctrl+R |
 | Firestore / Remote Config | ⌘1 / ⌘2 | Ctrl+1 / Ctrl+2 |
-| Close a dialog without confirming | Esc | Esc |
+| Close a dialog (asks first if a Remote Config edit was not applied) | Esc | Esc |
 
 Reload refreshes application data without reloading the window. A dirty document or template asks before discarding edits. With a dialog open, the other application shortcuts are paused. Remote Config publication always requires its explicit confirmation.
 
@@ -104,7 +104,7 @@ Use the sidebar to move between Firestore and Remote Config. Language and theme 
 ### Remote Config editor
 
 - Switch between the **Visual** editor and the **JSON** editor at the top right; both edit the same draft. The current **ETag** and version are shown above.
-- **Visual**: tabs for Parameters, Conditions and Versions. Each parameter is a card with its type, description, default value and conditional values; search by name, description or value. Click a card to edit it in a dialog (multi-line text, number, true/false, or JSON with formatting and validation) and **Apply** all changes at once. Conditions show their full expression and how many parameters use them; reorder them (the first match wins) or rename them, which also renames them in every parameter. Fields the editor does not know are preserved.
+- **Visual**: tabs for Parameters, Conditions and Versions. Each parameter is a card with its type, description, default value and conditional values; search by name, description or value. Click a card to edit it in a dialog (multi-line text, number, true/false, or JSON with formatting and validation) and **Apply** all changes at once; JSON values are shown one at a time at full height. Closing the dialog asks before discarding edits that were not applied. Conditions show their full expression and how many parameters use them; reorder them (the first match wins) or rename them, which also renames them in every parameter. Fields the editor does not know are preserved.
 - The **JSON** view shows JSON values as formatted JSON instead of escaped strings. They are published as strings; values you did not edit keep their exact stored text.
 - **Explore content** opens a JSON parameter by sections, read-only until you choose **Edit values**: search by field path or value, compact long lists, unpublished changes marked, and comparison with the published value or with any other JSON parameter value. An edit replaces only that value in the stored text and keeps its type. To add or remove fields, use **Edit as JSON**.
 - **JSON**: the whole template (conditions, parameters, conditional values) in a code editor with **Format**.

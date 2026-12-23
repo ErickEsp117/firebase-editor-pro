@@ -5,6 +5,7 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   shortcut?: ShortcutAction;
   children: ReactNode;
   "data-testid"?: string;
+  "data-modal-close"?: string;
 }
 export function IconButton({ label, shortcut, children, className = "", ...props }: Props) {
   return <button type="button" aria-label={label} title={`${label}${shortcut ? ` (${shortcutLabel(shortcut)})` : ""}`}

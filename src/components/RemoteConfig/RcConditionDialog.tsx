@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { RemoteConfigTemplate } from "../../core";
+import { DiscardEditsDialog } from "../ConfirmDialog";
 import { BTN, BTN_DANGER, Modal } from "../Firestore/crud/Modal";
 import { RC_TAG_COLORS, TAG_COLOR_HEX, addCondition, deleteCondition, replaceCondition } from "./rcTableModel";
 
@@ -54,16 +55,47 @@ export function RcConditionDialog({ condition, existingNames, danglingNames = []
     onClose();
   };
 
+  const [confirming, setConfirming] = useState(false);
+  const [initial] = useState({ name, expression, color });
+  const close = () => (name !== initial.name || expression !== initial.expression || color !== initial.color ? setConfirming(true) : onClose());
+
   const colors = [...RC_TAG_COLORS, ...(color && !(RC_TAG_COLORS as readonly string[]).includes(color) ? [color] : [])];
   return (
+    <>
     <Modal
       titleId="rc-cond-dialog-title"
       testId="rc-cond-dialog"
       title={originalName ? t("rc.visual.editCondition", { name: originalName }) : t("rc.visual.newCondition")}
-      onClose={onClose}
+      onClose={close}
       role="dialog"
       size="wide"
       returnFocus={returnFocus}
+      footer={<>
+        {originalName && (
+          <button
+            type="button"
+            data-testid="rc-cond-delete"
+            className={BTN_DANGER}
+            disabled={usage > 0}
+            title={usage > 0 ? t("rc.table.conditionInUse", { count: usage, name: originalName }) : undefined}
+            onClick={() => {
+              closedBy.current = { kind: "delete" };
+              onChange((cur) => deleteCondition(cur, originalName));
+              onClose();
+            }}
+          >
+            {t("rc.visual.deleteCondition")}
+          </button>
+        )}
+        {originalName && usage > 0 && <span className="text-xs text-fg-muted">{t("rc.table.conditionInUse", { count: usage, name: originalName })}</span>}
+        <span className="ml-auto" />
+        <button type="button" data-testid="rc-cond-cancel" className={BTN} onClick={close}>
+          {t("connection.cancel")}
+        </button>
+        <button type="button" data-testid="rc-cond-apply" className="btn-primary" disabled={!canApply} onClick={apply}>
+          {t("rc.visual.apply")}
+        </button>
+      </>}
     >
       <label className="block space-y-1 text-sm">
         <span className="font-medium">{t("rc.table.colCondition")}</span>
@@ -114,32 +146,8 @@ export function RcConditionDialog({ condition, existingNames, danglingNames = []
           ))}
         </div>
       </fieldset>
-      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-        {originalName && (
-          <button
-            type="button"
-            data-testid="rc-cond-delete"
-            className={BTN_DANGER}
-            disabled={usage > 0}
-            title={usage > 0 ? t("rc.table.conditionInUse", { count: usage, name: originalName }) : undefined}
-            onClick={() => {
-              closedBy.current = { kind: "delete" };
-              onChange((cur) => deleteCondition(cur, originalName));
-              onClose();
-            }}
-          >
-            {t("rc.visual.deleteCondition")}
-          </button>
-        )}
-        {originalName && usage > 0 && <span className="text-xs text-fg-muted">{t("rc.table.conditionInUse", { count: usage, name: originalName })}</span>}
-        <span className="ml-auto" />
-        <button type="button" data-testid="rc-cond-cancel" className={BTN} onClick={onClose}>
-          {t("connection.cancel")}
-        </button>
-        <button type="button" data-testid="rc-cond-apply" className="btn-primary" disabled={!canApply} onClick={apply}>
-          {t("rc.visual.apply")}
-        </button>
-      </div>
     </Modal>
+    {confirming && <DiscardEditsDialog testId="rc-cond-discard" onKeep={() => setConfirming(false)} onDiscard={onClose} />}
+    </>
   );
 }
