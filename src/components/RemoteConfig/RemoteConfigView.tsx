@@ -242,7 +242,7 @@ export function RemoteConfigView() {
 
       {view === "json" ? (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
-          <TemplateEditor text={rc.text} onChange={rc.setText} />
+          <TemplateEditor text={rc.text} baseText={session.baseText} onChange={rc.setText} />
           {versions}
         </div>
       ) : tableTemplate ? (

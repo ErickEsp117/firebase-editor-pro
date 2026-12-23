@@ -44,11 +44,13 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
   const [tab, setTab] = useState<Tab>("parameters");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<{ kind: "param"; row: ParamRow | null } | { kind: "cond"; condition: Obj | null } | null>(null);
-  const [exploring, setExploring] = useState<RcSlot | null>(null);
+  /** The value open in the explorer; null for the list; undefined until the user picks either. */
+  const [exploring, setExploring] = useState<RcSlot | null | undefined>(undefined);
+  const [focusExplorer, setFocusExplorer] = useState(false);
   const params = listParameters(template);
   const slots = useMemo(() => jsonSlots(template), [template]);
   // The value may be gone after a reload, a rename or an edit as text; the list is shown again then.
-  const explored = exploring && slots.find((s) => slotId(s) === slotId(exploring));
+  const explored = exploring === undefined ? firstToShow(slots, params.length) : exploring && slots.find((s) => slotId(s) === slotId(exploring));
   const exploredRow = explored && params.find((r) => r.key === explored.key && r.group === explored.group);
   const conditions = listConditions(template);
   const conditionNames = conditions.map((c) => c.name as string);
@@ -67,7 +69,7 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
     : params;
 
   const tabButton = (id: Tab, label: string) => (
-    <button key={id} type="button" role="tab" aria-selected={tab === id} aria-controls={`rc-tab-${id}`} data-testid={`rc-tab-${id}`} onClick={() => setTab(id)}>
+    <button key={id} type="button" role="tab" aria-selected={tab === id} aria-controls={`rc-tab-${id}`} data-testid={`rc-tab-${id}`} onClick={() => { setTab(id); setFocusExplorer(false); }}>
       {label}
     </button>
   );
@@ -82,10 +84,10 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
 
       {tab === "parameters" && explored && exploredRow && (
         <RcJsonExplorer
-          key={slotId(explored)}
           template={template}
           base={base}
-          slot={exploring}
+          slot={explored}
+          focusOnOpen={focusExplorer}
           description={typeof exploredRow.param.description === "string" ? exploredRow.param.description : undefined}
           busy={busy}
           onChange={onChange}
@@ -125,7 +127,7 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
           <ul className="space-y-2">
             {shown.map((row) => (
               <ParameterCard key={`${row.group ?? ""}/${row.key}`} row={row} conditions={conditions} disabled={busy} onOpen={() => setEditing({ kind: "param", row })}
-                slots={slots.filter((s) => s.key === row.key && s.group === row.group)} onExplore={setExploring} />
+                slots={slots.filter((s) => s.key === row.key && s.group === row.group)} onExplore={(slot) => { setExploring(slot); setFocusExplorer(true); }} />
             ))}
           </ul>
         </section>
@@ -202,6 +204,17 @@ export function RcVisualEditor({ template, base = null, onChange, versions, busy
   );
 }
 
+/** JSON longer than this is read in the explorer: a cut line of raw text says nothing about it. */
+const RAW_PREVIEW = 400;
+const isLarge = (slot: JsonSlot) => slot.text.length > RAW_PREVIEW;
+
+/** A template made mostly of large JSON opens on its content, at the last name ("v2_10" goes after "v2_9"). */
+function firstToShow(slots: JsonSlot[], parameters: number): JsonSlot | undefined {
+  const large = slots.filter(isLarge);
+  if (new Set(large.map((s) => JSON.stringify([s.group, s.key]))).size * 2 < parameters) return undefined;
+  return large.reduce<JsonSlot | undefined>((best, s) => (!best || s.key.localeCompare(best.key, "en", { numeric: true }) > 0 ? s : best), undefined);
+}
+
 function ParameterCard({ row, conditions, disabled, onOpen, slots, onExplore }: { row: ParamRow; conditions: Obj[]; disabled: boolean; onOpen(): void; slots: JsonSlot[]; onExplore(slot: RcSlot): void }) {
   const { t } = useTranslation();
   const { key, group, param } = row;
@@ -210,21 +223,23 @@ function ParameterCard({ row, conditions, disabled, onOpen, slots, onExplore }: 
   const values = isObj(param.conditionalValues) ? param.conditionalValues : {};
   const names = conditions.map((c) => c.name as string);
   const used = [...names.filter((n) => Object.prototype.hasOwnProperty.call(values, n)), ...Object.keys(values).filter((n) => !names.includes(n))];
+  // The card opens what the parameter is best read in; the other way in is the button below it.
+  const large = slots.some(isLarge);
+  const explore = { "data-testid": `rc-param-explore:${id}`, "aria-label": t("rc.explorer.exploreParameter", { name: key }), onClick: () => onExplore(slots[0]) };
+  const open = { "data-testid": `rc-param-open:${id}`, "aria-label": t("rc.visual.editParameter", { name: key }), onClick: onOpen, disabled };
+  const Icon = large ? ListTree : Pencil;
   return (
     <li data-testid={`rc-param:${id}`} className={`rounded-lg border border-line bg-surface ${disabled ? "" : "hover:border-accent focus-within:border-accent"}`}>
       <button
         type="button"
-        data-testid={`rc-param-open:${id}`}
-        onClick={onOpen}
-        disabled={disabled}
-        aria-label={t("rc.visual.editParameter", { name: key })}
+        {...(large ? explore : open)}
         className="block w-full space-y-2 rounded-lg p-3 text-left disabled:cursor-wait"
       >
         <span className="flex flex-wrap items-center gap-2">
           <span className="break-all font-mono font-semibold">{key}</span>
           <span className="rounded bg-hover px-1.5 py-0.5 text-xs text-fg-muted">{type ? t(`rc.table.types.${type}`, { defaultValue: type }) : t("rc.table.typeUnspecified")}</span>
           {group && <span className="rounded border border-line px-1.5 py-0.5 text-xs text-fg-muted">{t("rc.table.group", { group })}</span>}
-          <Pencil size={14} aria-hidden="true" className="ml-auto text-fg-muted" />
+          <Icon size={14} aria-hidden="true" className="ml-auto text-fg-muted" />
         </span>
         {typeof param.description === "string" && param.description && (
           <span className="block whitespace-pre-wrap text-sm text-fg-muted">{param.description}</span>
@@ -244,17 +259,14 @@ function ParameterCard({ row, conditions, disabled, onOpen, slots, onExplore }: 
         </span>
       </button>
       {slots.length > 0 && (
-        <button type="button" data-testid={`rc-param-explore:${id}`} aria-label={t("rc.explorer.exploreParameter", { name: key })} className="btn mx-3 mb-3 inline-flex items-center gap-1.5" onClick={() => onExplore(slots[0])}>
-          <ListTree size={14} aria-hidden="true" />
-          {t("rc.explorer.explore")}
+        <button type="button" {...(large ? open : explore)} className="btn mx-3 mb-3 inline-flex items-center gap-1.5">
+          {large ? <Pencil size={14} aria-hidden="true" /> : <ListTree size={14} aria-hidden="true" />}
+          {t(large ? "rc.explorer.editParameter" : "rc.explorer.explore")}
         </button>
       )}
     </li>
   );
 }
-
-/** JSON longer than this is described by its sections: a cut line of raw text says nothing about it. */
-const RAW_PREVIEW = 400;
 
 function ValuePreview({ value, testId, slot }: { value: unknown; testId: string; slot?: JsonSlot }) {
   const { t } = useTranslation();
@@ -264,7 +276,7 @@ function ValuePreview({ value, testId, slot }: { value: unknown; testId: string;
   if (kind === "special") return <span data-testid={testId} className="italic text-fg-muted">{t("rc.visual.specialShort")}</span>;
   const text = valueText(value);
   if (text === "") return <span data-testid={testId} className="italic text-fg-muted">{t("rc.visual.emptyValue")}</span>;
-  if (slot && text.length > RAW_PREVIEW) {
+  if (slot && isLarge(slot)) {
     const names = slot.tree.kind === "map" ? slot.tree.children.map((c) => String(c.seg)) : [];
     return (
       <span data-testid={testId} className="block min-w-0 rounded bg-hover px-2 py-1">

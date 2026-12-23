@@ -19,6 +19,8 @@ interface Props {
   slot: RcSlot;
   description?: string;
   busy: boolean;
+  /** Moves the focus here when the user opened it, not when it is the first thing shown. */
+  focusOnOpen: boolean;
   onChange: Update;
   onSelect(slot: RcSlot): void;
   /** Opens the parameter dialog, where the whole JSON is editable as text. */
@@ -69,7 +71,7 @@ interface RowContext {
 }
 
 /** Reads one JSON parameter by sections, with search, typed editing and comparison against another value. */
-export function RcJsonExplorer({ template, base, slot, description, busy, onChange, onSelect, onEditJson, onClose }: Props) {
+export function RcJsonExplorer({ template, base, slot, description, busy, focusOnOpen, onChange, onSelect, onEditJson, onClose }: Props) {
   const { t } = useTranslation();
   const [input, setInput] = useState("");
   const query = useDeferredValue(input.trim());
@@ -88,7 +90,6 @@ export function RcJsonExplorer({ template, base, slot, description, busy, onChan
   const unpublished = useMemo(() => (published ? diffTrees(published.tree, root) : []), [published, root]);
   const touched = useMemo(() => touchedPaths(unpublished), [unpublished]);
 
-  const siblings = slots.filter((s) => s.key === slot.key && s.group === slot.group);
   const others = slots.filter((s) => s !== current);
   const other: JsonSlot | undefined = against === PUBLISHED ? published : others.find((s) => slotId(s) === against);
   const slotLabel = (s: RcSlot) => `${s.key} · ${s.condition ?? t("rc.table.colDefault")}`;
@@ -119,7 +120,7 @@ export function RcJsonExplorer({ template, base, slot, description, busy, onChan
   return (
     <section data-testid="rc-explorer" aria-labelledby="rc-explorer-title" className="space-y-3">
       <div className="flex flex-wrap items-start gap-3">
-        <button type="button" data-testid="rc-explorer-back" className="btn inline-flex items-center gap-1.5" autoFocus onClick={onClose}>
+        <button type="button" data-testid="rc-explorer-back" className="btn inline-flex items-center gap-1.5" autoFocus={focusOnOpen} onClick={onClose}>
           <ArrowLeft size={14} aria-hidden="true" />
           {t("rc.explorer.back")}
         </button>
@@ -134,18 +135,18 @@ export function RcJsonExplorer({ template, base, slot, description, busy, onChan
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {slots.length > 1 && (
+          <select data-testid="rc-explorer-slot" aria-label={t("rc.explorer.valueShown")} title={t("rc.explorer.valueShown")} value={slotId(slot)} className="max-w-full rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium"
+            onChange={(e) => onSelect(slots.find((s) => slotId(s) === e.target.value)!)}>
+            {slots.map((s) => <option key={slotId(s)} value={slotId(s)}>{slotLabel(s)}</option>)}
+          </select>
+        )}
         <label className="relative min-w-[16rem] flex-1">
           <span className="sr-only">{t("rc.explorer.search")}</span>
           <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
           <input type="search" data-testid="rc-explorer-search" value={input} onChange={(e) => setInput(e.target.value)} placeholder={t("rc.explorer.search")}
             className="w-full rounded-md border border-line bg-surface py-2 pl-9 pr-3" />
         </label>
-        {siblings.length > 1 && (
-          <select data-testid="rc-explorer-slot" aria-label={t("rc.explorer.valueShown")} value={slotId(slot)} className="max-w-full rounded-md border border-line bg-surface px-3 py-2 text-sm"
-            onChange={(e) => onSelect(siblings.find((s) => slotId(s) === e.target.value)!)}>
-            {siblings.map((s) => <option key={slotId(s)} value={slotId(s)}>{s.condition ?? t("rc.table.colDefault")}</option>)}
-          </select>
-        )}
         {(published || others.length > 0) && (
           <select data-testid="rc-explorer-compare" aria-label={t("rc.explorer.compare")} value={other ? against : ""} className="max-w-full rounded-md border border-line bg-surface px-3 py-2 text-sm"
             onChange={(e) => setAgainst(e.target.value)}>
@@ -165,7 +166,7 @@ export function RcJsonExplorer({ template, base, slot, description, busy, onChan
             {unpublished.length > 0 && <span className="text-warning"> · {t("rc.explorer.changedCount", { count: unpublished.length })}</span>}
           </p>
           {matches && total === 0 ? null : (
-            <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+            <div key={slotId(slot)} className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
               <nav aria-label={t("rc.explorer.sections")} className="rc-sections">
                 {sections.map((s) => {
                   const count = countOf(s);

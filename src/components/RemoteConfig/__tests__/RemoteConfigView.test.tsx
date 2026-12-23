@@ -82,6 +82,7 @@ beforeEach(() => {
   setPlatformForTests({ mode: "browser", saveTextFile } as never);
   useRcEditor.getState().reset();
   useSettings.getState().setLanguage("en");
+  useSettings.getState().setRcView("json");
   useConnection.setState({ phase: "connected", connection: { client: { request }, projectId: "p", clientEmail: "x" } as never });
 });
 afterEach(() => {

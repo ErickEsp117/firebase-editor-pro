@@ -460,7 +460,7 @@
     "explorer": {
       "explore": "Explore content",
       "exploreParameter": "Explore the content of {{name}}",
-      "back": "Parameters",
+      "back": "All parameters",
       "edit": "Edit values",
       "doneEditing": "Done editing",
       "editJson": "Edit as JSON",
@@ -506,8 +506,10 @@
         "condition": "Condition",
         "order": "Condition order",
         "other": "Other field"
-      }
-    }
+      },
+      "editParameter": "Edit parameter"
+    },
+    "expandedHint": "JSON values are shown expanded; they are published as text."
   },
   "layout": {
     "resizeSidebar": "Resize sidebar",

@@ -460,7 +460,7 @@
     "explorer": {
       "explore": "Explorar contenido",
       "exploreParameter": "Explorar el contenido de {{name}}",
-      "back": "Parámetros",
+      "back": "Todos los parámetros",
       "edit": "Editar valores",
       "doneEditing": "Terminar edición",
       "editJson": "Editar como JSON",
@@ -506,8 +506,10 @@
         "condition": "Condición",
         "order": "Orden de las condiciones",
         "other": "Otro campo"
-      }
-    }
+      },
+      "editParameter": "Editar parámetro"
+    },
+    "expandedHint": "Los valores JSON se muestran desplegados; al publicar se guardan como texto."
   },
   "layout": {
     "resizeSidebar": "Cambiar ancho de la barra lateral",

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { EditorView } from "@codemirror/view";
 import "../../../i18n";
 import { useConnection } from "../../../store/connection";
 import { usePendingInputs } from "../../../store/pendingInputs";
@@ -9,6 +10,9 @@ import { useRcEditor } from "../../../store/rcEditor";
 import { useSettings } from "../../../store/settings";
 import { templateChanges } from "../rcExplorerModel";
 import { RemoteConfigView } from "../RemoteConfigView";
+
+Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect ??= () => new DOMRect();
 
 const ids = Array.from({ length: 300 }, (_, i) => 1000 + i).join(",");
 const V1 = `{"title":"Demo","ratio":1.0,"store":{"open":true,"hours":{"from":9,"to":18},"items":[{"name":"Lamp","price":10},{"name":"Chair","price":20}]},"tags":["new","sale"],"script":"${"x".repeat(400)}END","promo":{"color":"#ff8800","ids":[${ids}]}}`;
@@ -32,7 +36,7 @@ const byId = (id: string) => screen.getByTestId(id);
 
 async function explore() {
   render(<QueryClientProvider client={new QueryClient()}><RemoteConfigView /></QueryClientProvider>);
-  fireEvent.click(await screen.findByTestId("rc-param-explore:shop"));
+  await screen.findByTestId("rc-explorer");
 }
 
 beforeEach(() => {
@@ -148,6 +152,45 @@ describe("Remote Config JSON explorer", () => {
     await waitFor(() => expect(byId("rc-row:script").querySelector("mark")!.textContent).toBe("xEND"));
     fireEvent.click(byId("rc-explorer-edit"));
     expect(byId("rc-value:script").tagName).toBe("TEXTAREA");
+  });
+
+  it("is the first thing shown, without taking focus, and switches value keeping the section", async () => {
+    await explore();
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(byId("rc-section:store"));
+    fireEvent.change(byId("rc-explorer-slot"), { target: { value: JSON.stringify([null, "shop", "v2"]) } });
+    expect(byId("rc-row:store.hours.to").textContent).toContain("20");
+  });
+
+  it("opens a large JSON from its card, and keeps the list once the user goes back to it", async () => {
+    await explore();
+    fireEvent.click(byId("rc-explorer-back"));
+    fireEvent.click(byId("rc-tab-conditions"));
+    fireEvent.click(byId("rc-tab-parameters"));
+    expect(screen.queryByTestId("rc-explorer")).toBeNull();
+    fireEvent.click(byId("rc-param-open:shop"));
+    expect(byId("rc-param-dialog")).toBeTruthy();
+    fireEvent.click(byId("rc-param-cancel"));
+    fireEvent.click(byId("rc-param-explore:shop"));
+    expect(document.activeElement).toBe(byId("rc-explorer-back"));
+  });
+
+  it("shows JSON values as JSON in the JSON view without changing the draft", async () => {
+    await explore();
+    const before = useRcEditor.getState().session!.text;
+    fireEvent.click(byId("rc-view-json"));
+    const view = EditorView.findFromDOM(byId("rc-editor").querySelector(".cm-editor") as HTMLElement)!;
+    expect(view.state.doc.toString()).toContain('"hours": {\n');
+    fireEvent.click(byId("rc-format"));
+    expect(useRcEditor.getState().session!.text).toBe(before);
+    const at = view.state.doc.toString().indexOf('"to": 18') + 6;
+    act(() => view.dispatch({ changes: { from: at, to: at + 2, insert: "19" } }));
+    expect(valueOf("v1")).toBe(V1.replace('"to":18', '"to":19'));
+    expect(valueOf("v2")).toBe(V2);
+    act(() => view.dispatch({ changes: { from: at, to: at + 2, insert: "{" } }));
+    expect(byId("rc-draft-error")).toBeTruthy();
+    act(() => view.dispatch({ changes: { from: at, to: at + 1, insert: "18" } }));
+    expect(useRcEditor.getState().session!.text).toBe(before);
   });
 
   it("returns focus to the button that opened it", async () => {

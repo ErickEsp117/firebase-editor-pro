@@ -34,3 +34,14 @@ describe("first-run language", () => {
     expect(JSON.parse(localStorage.getItem("fbep:settings")!).language).toBe("es");
   });
 });
+
+describe("Remote Config view", () => {
+  it("starts in the visual editor and remembers a choice of JSON", async () => {
+    vi.resetModules();
+    const first = await import("../settings");
+    expect(first.useSettings.getState().rcView).toBe("table");
+    first.useSettings.getState().setRcView("json");
+    vi.resetModules();
+    expect((await import("../settings")).useSettings.getState().rcView).toBe("json");
+  });
+});
